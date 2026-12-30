@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="learn">
+<main>
+  <section class="stage-area" aria-label="3D puzzle">
+    <div class="stage" id="stage">
+      <canvas role="img" aria-label="3D puzzle that plays the turns you choose"></canvas>
+    </div>
+    <div class="player">
+      <h2 id="p-name" aria-live="polite"></h2>
+      <div id="p-controls" hidden>
+        <ol class="moves" id="p-moves"></ol>
+        <p id="p-now"></p>
+        <div class="row">
+          <button type="button" id="p-back">Back</button>
+          <button type="button" class="main" id="p-play">Play</button>
+          <button type="button" id="p-next">Next turn</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <nav aria-label="Site">
+      <a href="index.html">3x3 cube</a>
+      <a href="learn.html" aria-current="page">Learn</a>
+      <a href="solve.html" data-keep="solve.html">Solve my cube</a>
+    </nav>
+    <nav class="puzzles" id="puzzles" aria-label="Puzzle"></nav>
+    <div class="content" id="content"></div>
+  </section>
+</main>
+
+<script src="js/engine/geometry.js"></script>
+<script src="js/engine/puzzle.js"></script>
+<script src="js/engine/define.js"></script>
+<script src="js/engine/view.js"></script>
+<script src="js/engine/picture.js"></script>
+<script src="js/puzzles/cube3.js"></script>
+<script src="js/puzzles/cube3-check.js"></script>
+<script src="js/puzzles/cube3-solve.js"></script>
+<script src="js/puzzles/cube3-lesson.js"></script>
+<script src="js/puzzles/kit.js"></script>
+<script src="js/puzzles/cube2.js"></script>
+<script src="js/puzzles/pyraminx.js"></script>
+<script src="js/puzzles/skewb.js"></script>
+<script src="js/puzzles/ivy.js"></script>
+<script src="js/puzzles/lessons.js"></script>
+<script src="js/puzzles/bigcubes.js"></script>
+<script src="js/puzzles/megaminx.js"></script>
+<script src="js/puzzles/square1.js"></script>
+<script src="js/puzzles/shapes.js"></script>
+<script src="js/puzzles/lessons-big.js"></script>
+<script src="js/puzzles/lessons-shape.js"></script>
+<script src="js/puzzles/index.js"></script>
+<script src="js/page.js"></script>
+<script src="js/moves.js"></script>
+<script src="js/player.js"></script>
+<script src="js/learn.js"></script>
+</body>
+</html>

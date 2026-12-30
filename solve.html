@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solve my cube</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="entry">
+<main>
+  <section class="stage-area" aria-label="Your puzzle in 3D">
+    <div class="stage" id="stage">
+      <canvas role="img" aria-label="3D view of the colours entered so far"></canvas>
+    </div>
+    <div class="stage-foot">
+      <p class="hint" id="hint">Drag to look around. You can also tap stickers here to colour them.</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Enter your colours">
+    <nav aria-label="Site">
+      <a href="index.html">3x3 cube</a>
+      <a href="learn.html" data-keep="learn.html">Learn</a>
+      <a href="solve.html" aria-current="page">Solve my cube</a>
+    </nav>
+    <nav class="puzzles" id="puzzles" aria-label="Puzzle"></nav>
+    <div class="mode" id="entry">
+    <header>
+      <h1 id="heading">Solve my cube</h1>
+      <p>Pick a colour, then tap the stickers that have it.</p>
+      <button type="button" id="scan-open">Scan with the camera</button>
+    </header>
+
+    <div class="palette" id="palette" role="radiogroup" aria-label="Colour"></div>
+
+    <div class="side">
+      <div class="side-head">
+        <button type="button" id="prev" aria-label="Previous side">‹</button>
+        <div>
+          <h2 id="side-name"></h2>
+          <p class="note" id="side-hold"></p>
+        </div>
+        <button type="button" id="next" aria-label="Next side">›</button>
+      </div>
+      <div class="editor" id="editor"></div>
+    </div>
+
+    <div class="result" id="result" role="status"></div>
+
+    <div>
+      <h2>All sides</h2>
+      <div class="net" id="net"></div>
+    </div>
+
+    <div class="row">
+      <button type="button" id="undo">Undo</button>
+      <button type="button" id="clear">Clear all</button>
+      <button type="button" id="example">Example</button>
+    </div>
+    </div>
+
+    <div class="mode" id="scan" hidden>
+      <header class="guide-head">
+        <div>
+          <h1 id="s-heading" tabindex="-1">Front side</h1>
+          <p id="s-count"></p>
+        </div>
+        <button type="button" id="s-cancel">Cancel</button>
+      </header>
+      <p id="s-hold" aria-live="polite"></p>
+      <div class="camera">
+        <div class="camera-frame" id="s-frame"><video id="s-video" playsinline muted aria-label="Camera picture"></video></div>
+        <div class="camera-trouble" id="s-trouble" hidden>
+          <p id="s-trouble-text" role="alert"></p>
+          <button type="button" id="s-retry">Try again</button>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" id="s-back">Back</button>
+        <button type="button" class="main" id="s-take">Take this side</button>
+      </div>
+      <p class="note">Fit the side into the outline. Even light without shine works best. The pictures stay in this browser and are not saved.</p>
+      <button type="button" class="plain" id="s-switch" hidden>Use another camera</button>
+    </div>
+
+    <div class="mode" id="guide" hidden>
+      <header class="guide-head">
+        <div>
+          <h1 id="g-heading" tabindex="-1">Solve my cube</h1>
+          <p id="g-count"></p>
+        </div>
+        <button type="button" id="g-edit">Edit colours</button>
+      </header>
+
+      <div class="row">
+        <button type="button" id="g-back">Back</button>
+        <button type="button" id="g-play">Play step</button>
+        <button type="button" class="main" id="g-next">Next turn</button>
+      </div>
+
+      <p class="note" id="g-hold">Before the first turn, hold it with the same side in front and the same side on top as when you entered the colours.</p>
+
+      <div id="g-step">
+        <p class="now-move" id="g-now" aria-live="polite"></p>
+        <ol class="moves" id="g-moves"></ol>
+        <p class="step-part" id="g-part"></p>
+        <p id="g-text"></p>
+        <div class="stage-note">
+          <h2 id="g-title"></h2>
+          <p id="g-goal"></p>
+          <a id="g-learn" href="learn.html">Learn this stage</a>
+        </div>
+      </div>
+      <p class="result good" id="g-end">Solved.</p>
+
+      <div>
+        <h2>Stages</h2>
+        <ol class="stages" id="g-stages"></ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="js/engine/geometry.js"></script>
+<script src="js/engine/puzzle.js"></script>
+<script src="js/engine/define.js"></script>
+<script src="js/engine/view.js"></script>
+<script src="js/puzzles/cube3.js"></script>
+<script src="js/puzzles/cube3-check.js"></script>
+<script src="js/puzzles/cube3-solve.js"></script>
+<script src="js/puzzles/cube3-lesson.js"></script>
+<script src="js/puzzles/kit.js"></script>
+<script src="js/puzzles/cube2.js"></script>
+<script src="js/puzzles/pyraminx.js"></script>
+<script src="js/puzzles/skewb.js"></script>
+<script src="js/puzzles/ivy.js"></script>
+<script src="js/puzzles/lessons.js"></script>
+<script src="js/puzzles/index.js"></script>
+<script src="js/page.js"></script>
+<script src="js/moves.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/colours.js"></script>
+<script src="js/scan.js"></script>
+<script src="js/solve.js"></script>
+</body>
+</html>
