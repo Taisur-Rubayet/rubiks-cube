@@ -11,7 +11,8 @@
     NotReadableError: "Another app is using the camera. Close it, then try again.",
   };
 
-  // page: { about, order, names, hold, draw, onSide(face, state), onDone(result), onClose() }
+  // page: { about, order, names, hold, draw,
+  //   onSide(face, state), onDone(result), onClose() }
   RC.Scan = class {
     constructor(page) {
       this.page = page;
@@ -25,6 +26,14 @@
         sheet.box = [x + w / 2 - side / 2, y + h / 2 - side / 2, side];
         sheet.svg.setAttribute("viewBox", [sheet.box[0], sheet.box[1], side, side].join(" "));
         sheet.svg.setAttribute("aria-hidden", "true");
+        const share = (p) => p.map((v, k) => (v - sheet.box[k]) / side);
+        sheet.stickers = sheet.own.map((i) => {
+          const s = sheet.shapes[i];
+          s.dot = document.createElementNS(sheet.svg.namespaceURI, "circle");
+          for (const [k, v] of [["class", "dot"], ["cx", s.heart[0]], ["cy", s.heart[1]], ["r", s.room * 0.42]]) s.dot.setAttribute(k, v);
+          s.g.append(s.dot);
+          return { pts: s.pts.map(share), heart: share(s.heart), room: s.room / side };
+        });
         return [f, sheet];
       }));
       $("s-take").addEventListener("click", () => this.take());
@@ -35,7 +44,7 @@
         const now = this.cameras.indexOf(this.camera);
         this.start(this.cameras[(now + 1) % this.cameras.length]);
       });
-      this.video.addEventListener("playing", () => this.show());
+      this.video.addEventListener("playing", () => { this.show(); this.follow(); });
       // Do not keep the camera on behind the user's back.
       document.addEventListener("visibilitychange", () => {
         if (!this.open) return;
@@ -82,6 +91,7 @@
 
     stop() {
       this.turn = null;
+      clearTimeout(this.timer);
       this.stream?.getTracks().forEach((t) => t.stop());
       this.stream = this.video.srcObject = null;
     }
@@ -100,6 +110,7 @@
 
     go(at) {
       this.at = at;
+      this.last = null;
       this.page.onSide(this.face, this.read().state);
       this.show();
     }
@@ -122,7 +133,7 @@
     }
 
     take() {
-      this.seen[this.face] = this.look();
+      this.seen[this.face] = this.look().seen;
       if (this.at + 1 < this.page.order.length) return this.go(this.at + 1);
       const result = this.read(this.page.about.check);
       this.open = false;
@@ -130,24 +141,39 @@
       this.page.onDone(result);
     }
 
-    // The colour in the middle of every sticker of the outline, as the camera sees it now.
-    look() {
-      const { video } = this, { own, shapes, box } = this.sheets[this.face];
+    // What the camera sees now: { spot, sure, seen: { cell number: [r, g, b] } }.
+    look(last) {
+      const { video } = this, { own, stickers } = this.sheets[this.face];
       const w = video.videoWidth, h = video.videoHeight, crop = Math.min(w, h); // like object-fit: cover
       const pen = this.canvas.getContext("2d", { willReadFrequently: true });
       pen.drawImage(video, (w - crop) / 2, (h - crop) / 2, crop, crop, 0, 0, SIZE, SIZE);
-      const { data } = pen.getImageData(0, 0, SIZE, SIZE);
-      const half = (list) => list.sort((a, b) => a - b)[list.length >> 1];
-      return Object.fromEntries(own.map((i) => {
-        const { heart, room } = shapes[i], r = Math.max(2, (room * 0.5 * SIZE) / box[2]);
-        // The outline is mirrored together with the picture, so both are read unmirrored.
-        const x = ((heart[0] - box[0]) / box[2]) * SIZE, y = ((heart[1] - box[1]) / box[2]) * SIZE;
-        const rgb = [[], [], []];
-        for (let py = Math.ceil(y - r); py <= y + r; py++) for (let px = Math.ceil(x - r); px <= x + r; px++) {
-          if ((px - x) ** 2 + (py - y) ** 2 <= r * r) rgb.forEach((list, k) => list.push(data[(py * SIZE + px) * 4 + k]));
+      const picture = { data: pen.getImageData(0, 0, SIZE, SIZE).data, size: SIZE };
+      // The outline is mirrored together with the picture, so both are read unmirrored.
+      const { spot, sure } = RC.findSide(picture, stickers, last);
+      const colours = RC.readSide(picture, stickers, spot);
+      return { spot, sure, seen: Object.fromEntries(own.map((i, k) => [i, colours[k]])) };
+    }
+
+    // Moves the outline onto the puzzle and shows the colours it reads, a few times a second.
+    follow() {
+      clearTimeout(this.timer);
+      if (!this.open || !this.stream) return;
+      const began = performance.now();
+      if (this.video.videoWidth && !this.video.paused) {
+        // Now and then look everywhere again, in case the outline sits a sticker off.
+        this.looks = (this.looks || 0) + 1;
+        const now = this.look(this.last?.sure && this.looks % 6 ? this.last.spot : null);
+        this.last = now;
+        const { own, shapes, svg } = this.sheets[this.face], { def } = this.page.about;
+        svg.style.transform = now.sure ? `translate(${now.spot.x * 100}%, ${now.spot.y * 100}%) rotate(${now.spot.angle}rad) scale(${now.spot.scale})` : "";
+        svg.classList.toggle("found", now.sure);
+        if (now.sure) {
+          const { state } = RC.readColours(def, Object.assign({}, ...Object.values({ ...this.seen, [this.face]: now.seen })));
+          for (const i of own) shapes[i].dot.style.fill = def.colors[state[i]];
         }
-        return [i, rgb.map(half)]; // the middle value, so a small shine or logo does not count
-      }));
+        $("s-found").textContent = now.sure ? "Found it. The dots show the colours it reads." : "Not found yet. Fill the outline with one side, held flat to the camera.";
+      }
+      this.timer = setTimeout(() => this.follow(), Math.max(120, 1.5 * (performance.now() - began))); // leaves a slow phone time to breathe
     }
   };
 })();

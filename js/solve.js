@@ -83,6 +83,7 @@
   let guide = null;
   let scan = null;
   let note = ""; // said once, about the last scan
+  const unsure = new Set(); // stickers the camera could not read well
 
   const puzzle = new Puzzle(def);
   def.paint(puzzle, cube);
@@ -105,6 +106,7 @@
   function change(next, remember = true) {
     if (next === cube) return;
     if (remember) past.push(cube);
+    for (const i of unsure) if (next[i] !== cube[i]) unsure.delete(i);
     cube = next;
     note = "";
     save();
@@ -114,6 +116,7 @@
   }
 
   function paintCell(i, remember) {
+    if (unsure.delete(i)) show(); // looked at
     if (!fixed.has(i)) change(cube.slice(0, i) + brush + cube.slice(i + 1), remember);
   }
 
@@ -183,7 +186,7 @@
         const t = Math.min(1, Math.max(0, (h[0] * d[0] + h[1] * d[1]) / (d[0] ** 2 + d[1] ** 2 || 1)));
         return Math.hypot(h[0] - t * d[0], h[1] - t * d[1]);
       }));
-      shapes[i] = { g, cell, heart, room };
+      shapes[i] = { g, cell, pts, heart, room };
       if (label) shapes[i].text = add("text", { x: heart[0], y: heart[1], "aria-hidden": "true" }, g);
     }
     return { f, svg, own, shapes };
@@ -271,7 +274,7 @@
 
   function show() {
     const check = about.check(cube);
-    const wrong = new Set(check.problems.flatMap((p) => p.cells));
+    const wrong = new Set([...unsure, ...check.problems.flatMap((p) => p.cells)]);
 
     for (const { c, b, left } of swatches) {
       b.setAttribute("aria-checked", c === brush);
@@ -407,11 +410,14 @@
       view?.repaint();
       view?.lookFrom(...lookAt(face));
     },
-    onDone({ state, turned }) {
-      side = ORDER[0];
+    onDone(result) {
+      const { state, turned } = result;
       change(state);
+      unsure.clear();
+      result.unsure.forEach((i) => unsure.add(i));
+      side = ORDER.find((f) => result.unsure.some((i) => faceOf(i) === f)) || ORDER[0];
       const names = turned.map((f) => NAMES[f].toLowerCase());
-      note = (names.length ? `Held turned while scanning, and set right here: ${names.join(", ")}. ` : "") + "Compare every side with your cube. A tap changes a colour.";
+      note = (names.length ? `Held turned while scanning, and set right here: ${names.join(", ")}. ` : "") + (unsure.size ? "The ringed stickers were hard to see. Check those first: a tap changes a colour." : "Compare every side with your cube. A tap changes a colour.");
       backToEntry();
       $("result").scrollIntoView({ block: "center" });
     },

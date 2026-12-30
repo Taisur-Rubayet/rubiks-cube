@@ -224,6 +224,10 @@ nav a[aria-current] { color: var(--ink); border-color: var(--ink); }
 /* Dark under light, so that the outline shows on every colour. */
 .camera-frame .plastic { fill: none; stroke: #17181b; stroke-width: 0.07; }
 .camera-frame .cell, .camera-frame .empty .cell { fill: none; stroke: #fff; stroke-width: 0.025; }
+.camera-frame .dot { display: none; stroke: #17181b; stroke-width: 0.03; }
+.camera-frame .found .dot { display: block; }
+.camera-frame .found .cell { stroke-width: 0.04; }
+#s-found { min-height: 2.6em; margin-top: -0.75rem; }
 .camera-trouble { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.75rem; padding: 1.5rem; background: var(--ground); text-align: center; }
 
 /* Following the solve */

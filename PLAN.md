@@ -59,4 +59,5 @@ One step at a time: finish it, check it, then stop for review.
 - `js/solve.js`: colour entry for `solve.html`
 - `js/scan.js`: the camera screen of `solve.html`. Browsers allow the camera only on https and on localhost
 - `js/colours.js`: works out the colours from what the camera saw (no page, runs in Node)
-- `tests/`: run with `node tests/engine-test.js`, `node tests/check-test.js`, `node tests/solve-test.js` and `node tests/lesson-test.js` for the 3x3, `node tests/puzzles-test.js` and `node tests/lessons-test.js` for the four small ones, `node tests/guides-test.js` for the seven with only a guide, `node tests/colours-test.js` for the camera colours
+- `js/find.js`: finds the side in the camera picture and reads its stickers (no page, runs in Node)
+- `tests/`: run with `node tests/engine-test.js`, `node tests/check-test.js`, `node tests/solve-test.js` and `node tests/lesson-test.js` for the 3x3, `node tests/puzzles-test.js` and `node tests/lessons-test.js` for the four small ones, `node tests/guides-test.js` for the seven with only a guide, `node tests/colours-test.js` and `node tests/find-test.js` for the camera
