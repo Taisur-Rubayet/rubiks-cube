@@ -15,9 +15,10 @@
   };
 
   const puzzle = new Puzzle(def);
+  const sides = RC.sidesNow(new Puzzle(def)); // the solved ones: the page stays calm while you read
   let view = null, active = null;
   try {
-    view = new View($("stage"), puzzle);
+    view = new View($("stage"), puzzle, { onDraw: () => RC.colourPage(view, sides) });
   } catch (e) {
     console.error(e); // the text and pictures still work
     $("stage").textContent = "The 3D view needs WebGL, which is turned off or missing in this browser.";

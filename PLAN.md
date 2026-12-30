@@ -1,7 +1,8 @@
 # Rubik's Cube Website
 
-A static site with two parts. No server, no database, no libraries: open `index.html` and it runs.
+A static site with three parts. No server, no database, no libraries: open `index.html` and it runs.
 
+- **Play** (`index.html?puzzle=skewb`): all twelve puzzles in 3D. Layers follow the finger, mixes of 3 turns, 6 turns or fully, a clock with best times, rewind, and pulling the puzzle apart. The room behind has the colour of the side that faces you, as strong as that side is solved.
 - **Learn**: one page per puzzle (`learn.html?puzzle=skewb`), with its parts, notation, solve stages and animated algorithms.
 - **Solve my cube**: enter your own cube's colours, check that it is a possible cube, then follow the solve step by step. The main solve is the human way (cross, first layer, second layer, last layer), with a short solve as an extra.
 
@@ -31,7 +32,9 @@ A static site with two parts. No server, no database, no libraries: open `index.
 5. (done) 2x2, Pyraminx, Skewb, Ivy cube: guide and solver
 6. (done) 4x4, 5x5, Megaminx, Square-1, Mirror, Fisher, Axis: guides
 7. (done) Camera scan of the colours, for the five puzzles with a solver
-8. Optional: short solve for the 3x3, solvers for the harder puzzles
+8. (done) Play page for all twelve, puzzle menu with pictures
+9. (done) New look: big name behind the puzzle, glossy plastic and shadow, page colours that follow the puzzle
+10. Optional: short solve for the 3x3, solvers for the harder puzzles
 
 One step at a time: finish it, check it, then stop for review.
 
@@ -55,9 +58,11 @@ One step at a time: finish it, check it, then stop for review.
 - `js/moves.js`: turns in words
 - `js/player.js`, `js/learn.js`: build a Learn page from a lesson and play its demos
 - `js/guide.js`: walks through a solve, one turn at a time
-- `js/app.js`: controls for `index.html`
+- `js/play.js`: the Play page, `index.html`: clock, controls
+- `js/room.js`: the big letters (drawn by us, no font file) and the page colours. The Solve page stays grey, so that sticker colours are easy to judge
+- `js/playable.js`: which layers a finger can turn, mixes, and when a puzzle is back together (no page, runs in Node)
 - `js/solve.js`: colour entry for `solve.html`
 - `js/scan.js`: the camera screen of `solve.html`. Browsers allow the camera only on https and on localhost
 - `js/colours.js`: works out the colours from what the camera saw (no page, runs in Node)
 - `js/find.js`: finds the side in the camera picture and reads its stickers (no page, runs in Node)
-- `tests/`: run with `node tests/engine-test.js`, `node tests/check-test.js`, `node tests/solve-test.js` and `node tests/lesson-test.js` for the 3x3, `node tests/puzzles-test.js` and `node tests/lessons-test.js` for the four small ones, `node tests/guides-test.js` for the seven with only a guide, `node tests/colours-test.js` and `node tests/find-test.js` for the camera
+- `tests/`: run with `node tests/engine-test.js`, `node tests/check-test.js`, `node tests/solve-test.js` and `node tests/lesson-test.js` for the 3x3, `node tests/puzzles-test.js` and `node tests/lessons-test.js` for the four small ones, `node tests/guides-test.js` for the seven with only a guide, `node tests/colours-test.js` and `node tests/find-test.js` for the camera, `node tests/play-test.js` for the Play page, `node tests/room-test.js` for the letters and page colours

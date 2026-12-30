@@ -12,10 +12,10 @@
   const VERTEX = `
     attribute vec3 position, normal, color;
     uniform mat3 piece, look;
-    uniform vec3 lens, shift; // lens: x scale, y scale, distance
+    uniform vec3 lens, shift, away; // away: how far this piece is from its place. lens: x scale, y scale, distance
     varying vec3 vNormal, vColor, vEye;
     void main() {
-      vec3 p = look * (piece * position) - shift;
+      vec3 p = look * (piece * position + away) - shift;
       p.z -= lens.z;
       vNormal = look * (piece * normal);
       vColor = color;
@@ -28,10 +28,14 @@
     precision mediump float;
     varying vec3 vNormal, vColor, vEye;
     void main() {
-      vec3 n = normalize(vNormal), light = normalize(vec3(0.25, 0.75, 0.9));
-      float diffuse = max(dot(n, light), 0.0);
-      float shine = pow(max(dot(n, normalize(light + normalize(vEye))), 0.0), 40.0);
-      gl_FragColor = vec4(vColor * (0.84 + 0.18 * diffuse) + 0.08 * shine, 1.0);
+      vec3 n = normalize(vNormal), eye = normalize(vEye), light = normalize(vec3(-0.35, 0.8, 0.75));
+      float lit = 0.8 + 0.24 * max(dot(n, light), 0.0);
+      // A wide lamp and a small one, seen in the glossy plastic.
+      vec3 r = reflect(-eye, n);
+      float lamp = smoothstep(0.1, 0.0, abs(r.y - 0.62) - 0.1) * smoothstep(0.35, 0.0, abs(r.x + 0.15) - 0.35);
+      float spark = pow(max(dot(r, light), 0.0), 60.0);
+      float rim = pow(1.0 - max(dot(n, eye), 0.0), 4.0);
+      gl_FragColor = vec4(vColor * lit + 0.13 * lamp + 0.22 * spark + 0.1 * rim, 1.0);
     }`;
 
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -39,15 +43,21 @@
 
   class View {
     // stage: an element holding the <canvas>. onTurn(move) runs when a turn lands,
-    // onDrag(move) when the user asks for one by dragging. Without onDrag every drag
-    // looks around. onTap(face) gets the face that was tapped.
-    constructor(stage, puzzle, { onTurn = () => {}, onDrag = null, onTap = null, letters = true } = {}) {
+    // onDrag(move, slide) when the user has turned a layer by hand: pass both on to turn(), which
+    // finishes the turn from where the finger let go. Without onDrag every drag looks around.
+    // canTurn(name) can refuse a turn by hand. onTap(face) gets the face that was tapped.
+    // onDraw runs after every picture.
+    constructor(stage, puzzle, { onTurn = () => {}, onDrag = null, canTurn = () => true, onTap = null, onDraw = () => {}, letters = true } = {}) {
       this.stage = stage;
       this.canvas = stage.querySelector("canvas");
       this.puzzle = puzzle;
       this.onTurn = onTurn;
       this.onDrag = onDrag;
+      this.canTurn = canTurn;
       this.onTap = onTap;
+      this.onDraw = onDraw;
+      this.held = null; // the layer under the finger: { name, angle, pieces, pull, stuck }
+      this.apart = 0;   // how far the pieces are pulled apart
       this.queue = [];
       this.current = null;
       this.look = { ...HOME, ...puzzle.def.look };
@@ -94,7 +104,7 @@
         gl.enableVertexAttribArray(at);
         gl.vertexAttribPointer(at, 3, gl.FLOAT, false, 36, i * 12);
       });
-      this.uniform = Object.fromEntries(["piece", "look", "lens", "shift"].map((n) => [n, gl.getUniformLocation(program, n)]));
+      this.uniform = Object.fromEntries(["piece", "look", "lens", "shift", "away"].map((n) => [n, gl.getUniformLocation(program, n)]));
     }
 
     // All pieces share one buffer; each remembers its own range.
@@ -105,6 +115,15 @@
         for (let i = 1; i + 1 < pts.length; i++)
           for (const p of [pts[0], pts[i], pts[i + 1]]) data.push(...p, ...n, ...color);
       };
+      // A sticker bulges a little, so that light runs over it.
+      const bulge = (pts, n, color) => {
+        const heart = V.mean(pts), far = Math.max(...pts.map((p) => V.len(V.sub(p, heart))));
+        const lean = pts.map((p) => V.norm(V.add(n, V.scale(V.sub(p, heart), 0.16 / far))));
+        pts.forEach((p, i) => {
+          const k = (i + 1) % pts.length;
+          data.push(...heart, ...n, ...color, ...p, ...lean[i], ...color, ...pts[k], ...lean[k], ...color);
+        });
+      };
       this.ranges = new Map();
       for (const piece of this.puzzle.pieces) {
         const start = data.length / 9;
@@ -113,14 +132,14 @@
           if (!f.color) continue;
           if (f.sticker) { // a piece that brings its own outline
             const shrunk = (k, lift) => f.sticker.map((p) => V.add(V.lerp(f.heart, p, k), V.scale(f.n, lift)));
-            fan(f.sticker, f.n, rgb(f.color));
+            bulge(f.sticker, f.n, rgb(f.color));
             if (!f.mark) continue;
             fan(shrunk(0.84, 0.008), f.n, rgb(PLASTIC));
             fan(shrunk(0.75, 0.016), f.n, [1, 1, 1]);
             fan(shrunk(0.6, 0.024), f.n, rgb(f.color));
             continue;
           }
-          fan(RC.sticker(f, 0.055, 0.13, 0.012), f.n, rgb(f.color));
+          bulge(RC.sticker(f, 0.055, 0.13, 0.012), f.n, rgb(f.color));
           if (f.mark) { // a dark and a white ring, visible on every colour
             fan(RC.sticker(f, 0.13, 0.12, 0.02), f.n, rgb(PLASTIC));
             fan(RC.sticker(f, 0.18, 0.11, 0.028), f.n, [1, 1, 1]);
@@ -140,19 +159,27 @@
 
     // ---- Turning ----
 
-    turn(move, ms = 230) {
-      this.queue.push({ move, ms });
+    // slide: { from, to }, the angles to start and end at, if not from rest.
+    turn(move, ms = 230, slide = { from: 0, to: this.puzzle.angleOf(move) }) {
+      this.queue.push({ move, ms, slide });
       this.redraw();
     }
 
     get busy() {
-      return Boolean(this.current || this.queue.length);
+      return Boolean(this.current || this.queue.length || this.held);
     }
 
     // Drop every waiting turn, including one that is halfway.
     stop() {
       this.queue = [];
-      this.current = null;
+      this.current = this.held = null;
+      this.redraw();
+    }
+
+    // Every piece flies out a little and comes back.
+    cheer() {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      this.cheering = performance.now();
       this.redraw();
     }
 
@@ -160,10 +187,10 @@
       let start = now;
       for (;;) {
         if (!this.current) {
-          if (!this.queue.length) return;
-          const { move, ms } = this.queue.shift();
+          if (!this.queue.length || this.held) return;
+          const { move, ms, slide } = this.queue.shift();
           this.current = {
-            move, start,
+            move, start, slide,
             ms: ms * (Math.abs(move.count) > 1 ? 1.4 : 1),
             pieces: new Set(this.puzzle.piecesIn(move.name)),
           };
@@ -172,8 +199,10 @@
         const end = this.current.start + ms;
         if (now < end) return;
         this.current = null;
-        this.puzzle.apply(move);
-        this.onTurn(move);
+        if (move.count) { // 0: a layer that was let go too early falls back
+          this.puzzle.apply(move);
+          this.onTurn(move);
+        }
         start = end; // the next turn picks up exactly where this one ended
       }
     }
@@ -185,10 +214,11 @@
       const lookAt = M.mul(M.rotation([1, 0, 0], this.look.pitch), M.rotation([0, 1, 0], this.look.yaw));
       const zoom = 1 / Math.tan(FOV / 2);
       const aspect = width / height || 1;
+      const { focus = [0, 0, 0], radius } = this.puzzle.def.mixed || this.puzzle.def; // what to keep in the picture
       return {
         width, height, look: lookAt,
-        shift: M.apply(lookAt, this.puzzle.def.focus || [0, 0, 0]), // what sits in the middle
-        distance: (this.puzzle.def.radius * 1.03) / Math.sin(FOV / 2),
+        shift: M.apply(lookAt, focus),
+        distance: (radius * 1.03 * (1 + 0.8 * this.apart)) / Math.sin(FOV / 2),
         sx: aspect > 1 ? zoom / aspect : zoom,
         sy: aspect > 1 ? zoom : zoom * aspect,
       };
@@ -234,7 +264,8 @@
         this.advance(now);
         this.moveCamera(now);
         this.draw(now);
-        if (this.busy || this.swing) this.redraw();
+        this.onDraw();
+        if (this.current || (this.queue.length && !this.held) || this.swing || this.cheering) this.redraw();
       });
     }
 
@@ -251,14 +282,20 @@
       gl.uniform3f(this.uniform.shift, ...cam.shift);
       gl.uniform3f(this.uniform.lens, cam.sx, cam.sy, cam.distance);
 
-      const c = this.current;
-      const partial = c && M.rotation(
-        this.puzzle.def.turns[c.move.name].axis,
-        this.puzzle.angleOf(c.move) * ease(Math.min(1, Math.max(0, now - c.start) / (c.ms || 1)))
-      );
+      const c = this.current || this.held;
+      const angle = this.current
+        ? c.slide.from + (c.slide.to - c.slide.from) * ease(Math.min(1, Math.max(0, now - c.start) / (c.ms || 1)))
+        : c?.angle;
+      const partial = c && M.rotation(this.puzzle.def.turns[c.name || c.move.name].axis, angle);
+      let out = this.apart;
+      if (this.cheering) {
+        const t = (now - this.cheering) / 750;
+        if (t < 1) out += 0.3 * Math.sin(Math.PI * Math.max(0, t)); else this.cheering = 0;
+      }
       for (const piece of this.puzzle.pieces) {
         const m = c && c.pieces.has(piece) ? M.mul(partial, piece.rot) : piece.rot;
         gl.uniformMatrix3fv(this.uniform.piece, false, M.transpose(m));
+        gl.uniform3f(this.uniform.away, ...V.scale(M.apply(m, piece.home), out));
         gl.drawArrays(gl.TRIANGLES, ...this.ranges.get(piece));
       }
 
@@ -267,7 +304,7 @@
         const toEye = V.norm(V.sub(eye, label.at));
         const [x, y] = this.project(label.at, cam);
         label.el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-        label.el.style.opacity = Math.min(1, Math.max(0, (V.dot(label.n, toEye) - 0.1) * 6));
+        label.el.style.opacity = out ? 0 : Math.min(1, Math.max(0, (V.dot(label.n, toEye) - 0.1) * 6));
       }
     }
 
@@ -280,8 +317,8 @@
       const dir = V.norm(M.apply(back, [((2 * x) / cam.width - 1) / cam.sx, (1 - (2 * y) / cam.height) / cam.sy, -1]));
       let best = null;
       for (const piece of this.puzzle.pieces) {
-        const inv = M.transpose(piece.rot);
-        const o = M.apply(inv, eye), d = M.apply(inv, dir);
+        const inv = M.transpose(piece.rot), out = V.scale(piece.home, this.apart);
+        const o = V.sub(M.apply(inv, eye), out), d = M.apply(inv, dir);
         for (const f of piece.faces) {
           const facing = V.dot(f.n, d);
           if (facing >= 0) continue;
@@ -294,26 +331,53 @@
             return sum + Math.atan2(V.dot(f.n, V.cross(u, w)), V.dot(u, w));
           }, 0);
           if (Math.abs(round) > Math.PI)
-            best = { t, piece, face: f, point: M.apply(piece.rot, p), normal: M.apply(piece.rot, f.n) };
+            best = { t, piece, face: f, point: M.apply(piece.rot, V.add(p, out)), normal: M.apply(piece.rot, f.n) };
         }
       }
       return best;
     }
 
-    // The turn that carries the picked point most nearly along the drag.
+    // The layer that carries the picked point most nearly along the drag, with its pull: how the
+    // point moves on the screen, in pixels for each radian.
     turnFor(hit, dx, dy) {
       const from = this.project(hit.point), drag = Math.hypot(dx, dy);
       let best = null;
-      for (const name of this.puzzle.def.dragTurns) {
+      // Turning a side by its own face only counts if no other layer goes along with the drag.
+      for (const flat of [false, true]) for (const name of this.puzzle.def.dragTurns) {
+        if (flat && best?.match > 0.5) break;
         const t = this.puzzle.def.turns[name];
-        if (Math.abs(V.dot(t.axis, hit.normal)) > 0.7 || !this.puzzle.isInTurn(hit.piece, name)) continue;
-        const travel = V.scale(V.cross(t.axis, hit.point), Math.sign(t.angle));
-        const to = this.project(V.add(hit.point, V.scale(travel, 0.01)));
+        if (Math.abs(V.dot(t.axis, hit.normal)) > 0.7 !== flat || !this.puzzle.isInTurn(hit.piece, name)) continue;
+        const to = this.project(V.add(hit.point, V.scale(V.cross(t.axis, hit.point), 0.01)));
         const sx = to[0] - from[0], sy = to[1] - from[1];
-        const match = (sx * dx + sy * dy) / ((Math.hypot(sx, sy) || 1) * drag);
-        if (!best || Math.abs(match) > Math.abs(best.match)) best = { name, match };
+        if (Math.hypot(sx, sy) < 0.2) continue; // too near the axis to pull on
+        const match = Math.abs(sx * dx + sy * dy) / ((Math.hypot(sx, sy) || 1) * drag);
+        if (!best || match > best.match + 1e-6) best = { name, match, pull: [sx * 100, sy * 100] };
       }
-      return best && { name: best.name, count: best.match > 0 ? 1 : -1 };
+      return best;
+    }
+
+    // The layer follows the finger, dx and dy pixels from where it was taken.
+    pullTo(dx, dy) {
+      const { held } = this, [px, py] = held.pull;
+      const angle = (dx * px + dy * py) / Math.max(px * px + py * py, 3600);
+      held.angle = held.stuck ? 0.09 * Math.tanh(4 * angle) : angle;
+      this.redraw();
+    }
+
+    // The finger is gone: on to the nearest place the layer fits, at least one step if it was
+    // clearly meant.
+    letGo(cancel) {
+      const { name, angle, stuck } = this.held, one = this.puzzle.def.turns[name].angle, round = Math.round((2 * Math.PI) / Math.abs(one));
+      let steps = Math.round(angle / one);
+      if (!steps && Math.abs(angle) > 0.2 * Math.abs(one)) steps = Math.sign(angle / one);
+      if (stuck || cancel) steps = 0;
+      const slide = { from: angle, to: steps * one };
+      let count = ((steps % round) + round) % round;
+      if (count > round / 2) count -= round;
+      this.held = null;
+      const ms = 60 + 110 * Math.min(1, Math.abs(slide.to - angle));
+      if (count) this.onDrag({ name, count }, slide, ms);
+      else this.turn({ name, count: 0 }, ms, slide);
     }
 
     listen() {
@@ -339,10 +403,12 @@
         if (e.pointerId !== grab.id) return;
         const dx = x - grab.x, dy = y - grab.y;
         if (grab.hit) {
-          if (grab.stale || grab.done || Math.hypot(dx, dy) < 14) return;
-          grab.done = true;
-          const move = this.turnFor(grab.hit, dx, dy);
-          if (move) this.onDrag(move);
+          if (grab.held) return this.held === grab.held && this.pullTo(dx, dy);
+          if (grab.stale || this.busy || Math.hypot(dx, dy) < 8) return;
+          const layer = this.turnFor(grab.hit, dx, dy);
+          if (!layer) { grab.hit = grab.tap = null; return; } // look around instead
+          this.held = grab.held = { name: layer.name, pull: layer.pull, angle: 0, pieces: new Set(this.puzzle.piecesIn(layer.name)), stuck: !this.canTurn(layer.name) };
+          Object.assign(grab, { x, y }); // starts here, without a jump
           return;
         }
         if (grab.tap && Math.hypot(dx, dy) < 6) return; // still a tap
@@ -354,7 +420,11 @@
         grab.y = y;
         this.redraw();
       });
-      const release = (e) => { if (grab && e.pointerId === grab.id) grab = null; };
+      const release = (e) => {
+        if (!grab || e.pointerId !== grab.id) return;
+        if (grab.held && this.held === grab.held) this.letGo(e.type === "pointercancel");
+        grab = null;
+      };
       this.canvas.addEventListener("pointerup", (e) => {
         if (grab && e.pointerId === grab.id && grab.tap && this.onTap) this.onTap(grab.tap.face);
         release(e);

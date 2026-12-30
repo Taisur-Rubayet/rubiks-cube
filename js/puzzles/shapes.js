@@ -52,6 +52,7 @@
     colorNames: Object.fromEntries([..."URFDLB"].map((f) => [f, "Gold"])),
     focus: [0.35, 0.55, 0.15],
     radius: 2.85,
+    mixed: { focus: [0.1, 0.18, 0.05], radius: 3.4 }, // long pieces stick out in any direction
     labels: cube3.sides.map(({ id, n }) => ({ text: id, n, at: V.scale(n, OUT[id] + 0.02) })),
   });
 

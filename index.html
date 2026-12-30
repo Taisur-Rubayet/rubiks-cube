@@ -3,57 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rubik's Cube</title>
+<title>Play</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="play">
 <main>
-  <section class="stage-area" aria-label="3x3 cube">
-    <div class="stage" id="stage">
-      <canvas role="img" aria-label="3D 3x3 cube. Use the turn buttons or the keyboard to turn it."></canvas>
+  <section class="stage-area" aria-label="Puzzle in 3D">
+    <div class="stage no-letters" id="stage">
+      <canvas role="img" aria-label="3D puzzle. Drag a layer to turn it, or use the turn buttons."></canvas>
+    </div>
+    <div class="clock">
+      <p class="clock-time" id="time" role="timer" aria-live="off" hidden></p>
+      <p id="status" role="status"></p>
     </div>
     <div class="stage-foot">
-      <p class="hint">Drag a sticker to turn a layer. Drag the background to look around.</p>
-      <label class="check"><input type="checkbox" id="letters" checked> Face letters</label>
-      <button type="button" class="plain" id="reset-view">Reset view</button>
+      <p class="hint">Drag a layer to turn it. Drag beside the puzzle to look around.</p>
     </div>
   </section>
 
   <section class="panel" aria-label="Controls">
     <nav aria-label="Site">
-      <a href="index.html" aria-current="page">3x3 cube</a>
-      <a href="learn.html">Learn</a>
-      <a href="solve.html">Solve my cube</a>
+      <a href="index.html" aria-current="page">Play</a>
+      <a href="learn.html" data-keep="learn.html">Learn</a>
+      <a href="solve.html" data-keep="solve.html">Solve my cube</a>
     </nav>
+    <nav class="puzzles" id="puzzles" aria-label="Puzzle"></nav>
+
     <header>
-      <h1>3x3 cube</h1>
-      <p id="status" role="status">Solved</p>
+      <h1 id="name"></h1>
+      <p>Mix it, then put it back. The room gets its colour back as you do.</p>
     </header>
 
-    <div class="keys" id="keys"></div>
+    <div>
+      <h2>Mix it</h2>
+      <div class="row mix" id="mix"></div>
+    </div>
 
     <div class="row">
-      <button type="button" class="main" id="scramble">Scramble</button>
       <button type="button" id="undo">Undo</button>
-      <button type="button" id="reset">Reset</button>
+      <button type="button" id="rewind">Rewind to solved</button>
     </div>
 
-    <form id="moves-form" novalidate>
-      <label for="moves">Type moves</label>
-      <div class="row">
-        <input id="moves" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
-               placeholder="R U R' U'" aria-describedby="moves-note">
-        <button type="submit">Play</button>
+    <div>
+      <label class="slider"><span>Pull it apart</span> <input type="range" id="apart" min="0" max="100" value="0"></label>
+    </div>
+
+    <details>
+      <summary>Buttons and notation</summary>
+      <div class="more-controls">
+        <div class="keys" id="keys"></div>
+        <form id="moves-form" novalidate>
+          <label for="moves">Type moves</label>
+          <div class="row">
+            <input id="moves" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="moves-note">
+            <button type="submit">Play</button>
+          </div>
+          <p class="note" id="moves-note" aria-live="polite"></p>
+        </form>
+        <label class="check"><input type="checkbox" id="letters"> Letters on the puzzle</label>
+        <button type="button" class="plain" id="reset-view">Reset view</button>
+        <p class="note keyboard" id="keyboard"></p>
       </div>
-      <p class="note" id="moves-note" aria-live="polite"></p>
-    </form>
-
-    <div class="history">
-      <h2>Moves made</h2>
-      <p id="history"></p>
-    </div>
-
-    <p class="note keyboard">Keyboard: <kbd>U</kbd> <kbd>R</kbd> <kbd>F</kbd> <kbd>D</kbd> <kbd>L</kbd> <kbd>B</kbd> turn a face, with <kbd>Shift</kbd> for the other way. <kbd>Backspace</kbd> undoes.</p>
+    </details>
   </section>
 </main>
 
@@ -61,7 +72,28 @@
 <script src="js/engine/puzzle.js"></script>
 <script src="js/engine/define.js"></script>
 <script src="js/engine/view.js"></script>
+<script src="js/engine/picture.js"></script>
 <script src="js/puzzles/cube3.js"></script>
-<script src="js/app.js"></script>
+<script src="js/puzzles/cube3-check.js"></script>
+<script src="js/puzzles/cube3-solve.js"></script>
+<script src="js/puzzles/cube3-lesson.js"></script>
+<script src="js/puzzles/kit.js"></script>
+<script src="js/puzzles/cube2.js"></script>
+<script src="js/puzzles/pyraminx.js"></script>
+<script src="js/puzzles/skewb.js"></script>
+<script src="js/puzzles/ivy.js"></script>
+<script src="js/puzzles/lessons.js"></script>
+<script src="js/puzzles/bigcubes.js"></script>
+<script src="js/puzzles/megaminx.js"></script>
+<script src="js/puzzles/square1.js"></script>
+<script src="js/puzzles/shapes.js"></script>
+<script src="js/puzzles/lessons-big.js"></script>
+<script src="js/puzzles/lessons-shape.js"></script>
+<script src="js/puzzles/index.js"></script>
+<script src="js/room.js"></script>
+<script src="js/page.js"></script>
+<script src="js/moves.js"></script>
+<script src="js/playable.js"></script>
+<script src="js/play.js"></script>
 </body>
 </html>

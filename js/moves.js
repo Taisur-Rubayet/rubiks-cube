@@ -22,6 +22,7 @@
   // A puzzle can bring its own words for its turns, as a list like those above or a function.
   RC.inWords = (m, def) => {
     const words = def?.words?.[m.name] || IN_WORDS[m.name];
+    if (!words) return ""; // a turn nobody has described
     return typeof words === "function" ? words(m.count) : words[Math.abs(m.count) === 2 ? 2 : m.count > 0 ? 0 : 1];
   };
   RC.primes = (text) => text.replace(/([A-Za-z])'(?!\w)/g, "$1′");
